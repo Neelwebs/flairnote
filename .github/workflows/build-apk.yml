@@ -1,0 +1,33 @@
+name: Build Signed FlairNote APK
+on:
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Generate Keystore & Build Signed APK
+        run: |
+          keytool -genkeypair -v -keystore android.keystore -keyalg RSA -keysize 2048 -validity 10000 -alias android -storepass flairnote123 -keypass flairnote123 -dname "CN=Neel Gaikwad, OU=Dev, O=FlairNote, L=Vadodara, S=Gujarat, C=IN"
+          npm install -g @bubblewrap/cli
+          mkdir flairnote-twa && cd flairnote-twa
+          yes "" | bubblewrap init --manifest="https://flairnote.netlify.app/manifest.json"
+          bubblewrap build --skipPwaValidation
+          cp app-release-signed.apk ../FlairNote-signed.apk
+
+      - name: Upload Signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: FlairNote-signed-apk
+          path: FlairNote-signed.apk
